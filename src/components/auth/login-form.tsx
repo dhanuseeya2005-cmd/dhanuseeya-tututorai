@@ -1,7 +1,7 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
-import { useActionState } from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,29 +9,54 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Loader2, AlertCircle } from 'lucide-react';
-import { login } from '@/app/login/actions';
+import { z } from 'zod';
+import { initializeFirebase } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
-const initialState = {
-  error: null,
-  issues: [],
-};
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-      Log In
-    </Button>
-  );
-}
+const formSchema = z.object({
+  email: z.string().email('Invalid email address.'),
+  password: z.string().min(1, 'Password is required.'),
+});
 
 export function LoginForm() {
-  const [state, formAction] = useActionState(login, initialState);
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [issues, setIssues] = useState<string[]>([]);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    setIssues([]);
+
+    const formData = new FormData(event.currentTarget);
+    const validatedFields = formSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+      setIssues(validatedFields.error.issues.map((issue) => issue.message));
+      setError('Please enter a valid email and password.');
+      setLoading(false);
+      return;
+    }
+  
+    const { auth } = initializeFirebase();
+    const { email, password } = validatedFields.data;
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      router.push('/');
+      router.refresh();
+    } catch (e: any) {
+      setError('Invalid email or password. Please try again.');
+    } finally {
+        setLoading(false);
+    }
+  };
 
   return (
     <Card className="shadow-lg">
-      <form action={formAction}>
+      <form onSubmit={handleSubmit}>
         <CardHeader>
           <CardTitle>Log In</CardTitle>
           <CardDescription>Enter your credentials to access your account.</CardDescription>
@@ -45,15 +70,15 @@ export function LoginForm() {
             <Label htmlFor="password">Password</Label>
             <Input id="password" name="password" type="password" required />
           </div>
-           {state.error && (
+           {error && (
             <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error</AlertTitle>
                 <AlertDescription>
-                    {state.error}
-                    {state.issues && (
+                    {error}
+                    {issues.length > 0 && (
                         <ul className="list-disc pl-5 mt-2">
-                            {state.issues.map((issue: string, i: number) => <li key={i}>{issue}</li>)}
+                            {issues.map((issue: string, i: number) => <li key={i}>{issue}</li>)}
                         </ul>
                     )}
                 </AlertDescription>
@@ -61,7 +86,10 @@ export function LoginForm() {
           )}
         </CardContent>
         <CardFooter className="flex flex-col gap-4">
-          <SubmitButton />
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            Log In
+          </Button>
           <p className="text-sm text-center text-muted-foreground">
             Don't have an account?{' '}
             <Link href="/signup" className="text-primary hover:underline">

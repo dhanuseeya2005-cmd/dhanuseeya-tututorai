@@ -1,15 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { logout } from '@/app/login/actions';
+import { initializeFirebase } from '@/firebase';
+import { signOut } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 
 export function UserButton() {
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    const { auth } = initializeFirebase();
+    await signOut(auth);
+    router.push('/');
+    router.refresh();
+  };
 
   if (isUserLoading) {
     return <Loader2 className="animate-spin" />;
@@ -50,11 +60,9 @@ export function UserButton() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <form action={logout}>
-          <DropdownMenuItem asChild>
-            <button type="submit" className="w-full">Log out</button>
-          </DropdownMenuItem>
-        </form>
+        <DropdownMenuItem asChild>
+          <button onClick={handleLogout} className="w-full text-left">Log out</button>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
