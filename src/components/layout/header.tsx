@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BookOpenCheck } from 'lucide-react';
+import { BookOpenCheck, Bot } from 'lucide-react';
 import { UserButton } from '@/components/auth/user-button';
 
 export function Header() {
@@ -24,6 +24,13 @@ export function Header() {
             className="transition-colors hover:text-primary"
           >
             AI Tutor Match
+          </Link>
+          <Link
+            href="/chatbot"
+            className="transition-colors hover:text-primary flex items-center gap-1"
+          >
+            <Bot className="h-4 w-4" />
+            Chatbot
           </Link>
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-2">
