@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BookOpenCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { UserButton } from '@/components/auth/user-button';
 
 export function Header() {
   return (
@@ -27,8 +27,7 @@ export function Header() {
           </Link>
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-2">
-          <Button variant="ghost">Log In</Button>
-          <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Sign Up</Button>
+          <UserButton />
         </div>
       </div>
     </header>

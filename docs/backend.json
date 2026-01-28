@@ -1,151 +1,41 @@
 {
   "entities": {
-    "StudentProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "StudentProfile",
+    "User": {
+      "title": "User",
       "type": "object",
-      "description": "Represents a student's profile in the EduConnect application.",
+      "description": "Represents a user in the application.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the student profile."
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The student's first name."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The student's last name."
+          "description": "Unique identifier for the user, matching Firebase Auth UID."
         },
         "email": {
           "type": "string",
-          "description": "The student's email address.",
+          "description": "The user's email address.",
           "format": "email"
         },
-        "dateOfBirth": {
+        "displayName": {
           "type": "string",
-          "description": "The student's date of birth.",
-          "format": "date-time"
-        },
-        "learningStyle": {
-          "type": "string",
-          "description": "The student's preferred learning style."
-        },
-        "subjectPreferences": {
-          "type": "array",
-          "description": "A list of subject that the student wants to learn.",
-          "items": {
-            "type": "string"
-          }
+          "description": "The user's display name."
         }
       },
       "required": [
         "id",
-        "firstName",
-        "lastName",
-        "email"
-      ]
-    },
-    "TutorProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "TutorProfile",
-      "type": "object",
-      "description": "Represents a tutor's profile in the EduConnect application.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the tutor profile."
-        },
-        "firstName": {
-          "type": "string",
-          "description": "The tutor's first name."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The tutor's last name."
-        },
-        "email": {
-          "type": "string",
-          "description": "The tutor's email address.",
-          "format": "email"
-        },
-        "qualifications": {
-          "type": "array",
-          "description": "A list of the tutor's qualifications.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "subjects": {
-          "type": "array",
-          "description": "A list of subjects the tutor can teach.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "hourlyRate": {
-          "type": "number",
-          "description": "The tutor's hourly rate."
-        }
-      },
-      "required": [
-        "id",
-        "firstName",
-        "lastName",
         "email"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/studentProfiles/{studentProfileId}",
-        "definition": {
-          "entityName": "StudentProfile",
-          "schema": {
-            "$ref": "#/backend/entities/StudentProfile"
-          },
-          "description": "Stores student profile information. The 'userId' parameter corresponds to the Firebase Auth UID, ensuring path-based ownership. This enables Authorization Independence, where security rules can rely solely on the path and 'request.auth.uid'.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Auth UID of the student."
-            },
-            {
-              "name": "studentProfileId",
-              "description": "The unique ID of the student profile document."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
       },
-      {
-        "path": "/users/{userId}/tutorProfiles/{tutorProfileId}",
-        "definition": {
-          "entityName": "TutorProfile",
-          "schema": {
-            "$ref": "#/backend/entities/TutorProfile"
-          },
-          "description": "Stores tutor profile information. The 'userId' parameter corresponds to the Firebase Auth UID, ensuring path-based ownership. This enables Authorization Independence, where security rules can rely solely on the path and 'request.auth.uid'.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The Firebase Auth UID of the tutor."
-            },
-            {
-              "name": "tutorProfileId",
-              "description": "The unique ID of the tutor profile document."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "This Firestore data structure is designed to support the EduConnect application, focusing on user authentication (students and tutors), profile management, and a clear separation of concerns for security and scalability.  Authorization Independence is achieved via path-based ownership for profiles.  QAPs are supported by segregating student and tutor profiles into separate collections under the `users` collection using their unique UIDs. This approach ensures that listing operations can be securely managed without filtering based on document content.\n\nSpecifically:\n\n*   User profiles (both Student and Tutor) are stored under `/users/{userId}`, which leverages Firebase Authentication's UID for secure access control. This structure naturally supports the requirement for path-based ownership and eliminates the need for complex `get()` calls in security rules.\n*   Separate subcollections (`studentProfiles` and `tutorProfiles`) under `/users/{userId}` are used to segregate the different profile types. This segregation simplifies security rules, allowing for specific access control policies for each profile type.\n\nThis design ensures that:\n\n1.  **Authorization Independence:** Security rules can rely solely on the `request.auth.uid` and the path structure without needing to read other documents, enabling atomic operations.\n2.  **Clarity of Intent:** The path structure clearly indicates ownership and profile type, enhancing debuggability and simplifying rule maintenance.\n3.  **QAPs:** Listing operations are secure because the structure inherently limits access to the current user's profile data. The separation of student and tutor profiles allows for distinct listing rules if needed in the future."
+      "description": "Stores public user profile information."
+    }
   }
 }

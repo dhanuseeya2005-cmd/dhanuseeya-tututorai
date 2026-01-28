@@ -1,0 +1,74 @@
+'use client';
+
+import { useFormState, useFormStatus } from 'react-dom';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Loader2, AlertCircle } from 'lucide-react';
+import { login } from '@/app/login/actions';
+
+const initialState = {
+  error: null,
+  issues: [],
+};
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending} className="w-full">
+      {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+      Log In
+    </Button>
+  );
+}
+
+export function LoginForm() {
+  const [state, formAction] = useFormState(login, initialState);
+
+  return (
+    <Card className="shadow-lg">
+      <form action={formAction}>
+        <CardHeader>
+          <CardTitle>Log In</CardTitle>
+          <CardDescription>Enter your credentials to access your account.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" placeholder="john.doe@example.com" required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input id="password" name="password" type="password" required />
+          </div>
+           {state.error && (
+            <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                    {state.error}
+                    {state.issues && (
+                        <ul className="list-disc pl-5 mt-2">
+                            {state.issues.map((issue: string, i: number) => <li key={i}>{issue}</li>)}
+                        </ul>
+                    )}
+                </AlertDescription>
+            </Alert>
+          )}
+        </CardContent>
+        <CardFooter className="flex flex-col gap-4">
+          <SubmitButton />
+          <p className="text-sm text-center text-muted-foreground">
+            Don't have an account?{' '}
+            <Link href="/signup" className="text-primary hover:underline">
+              Sign Up
+            </Link>
+          </p>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}

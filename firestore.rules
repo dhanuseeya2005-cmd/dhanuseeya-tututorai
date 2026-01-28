@@ -1,110 +1,17 @@
-/**
- * Core Philosophy: This ruleset enforces a strict user-ownership model where all
- * data is partitioned by user ID. A user can only access data that exists
- * within their own data tree, ensuring strong privacy and isolation.
- *
- * Data Structure: All user-specific data, including student and tutor profiles,
- * is nested under the top-level 'users' collection using the user's
- * Firebase Authentication UID as the document key (e.g., /users/{userId}/...).
- * This hierarchical structure is the foundation of the security model.
- *
- * Key Security Decisions:
- * - User Enumeration is Disabled: Listing documents in the top-level '/users'
- *   collection is explicitly forbidden to prevent attackers from discovering
- *   a list of all application users.
- * - Strict Ownership: All read and write operations on user data are gated
- *   by a check that matches the authenticated user's UID with the '{userId}'
- *   wildcard in the document path.
- * - Path-Based Security: The rules rely on the document path for authorization
- *   decisions, which is fast, secure, and avoids costly extra database reads (`get` calls).
- * - Relational Integrity: On creation, a document's internal `id` field must
- *   match its Firestore document ID to ensure consistency. This `id` field
- *   is immutable and cannot be changed on update.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    //================================================================================
-    // Helper Functions
-    //================================================================================
-
-    /**
-     * Returns true if the user is signed in.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Returns true if the requesting user's UID matches the provided userId.
-     * This is the primary function for enforcing data ownership.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * Returns true if the user is the owner and the document already exists.
-     * Used to protect update and delete operations from acting on non-existent data.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    //================================================================================
-    // Collection Rules
-    //================================================================================
-
-    /**
-     * @description Defines rules for a user's root document and their private subcollections.
-     * A user's document serves as the root for all their private data.
-     * @path /users/{userId}
-     * @allow (create) An authenticated user with UID 'user123' creates their own user document at `/users/user123`.
-     * @deny (list) An authenticated user tries to list all documents in the `/users` collection. This prevents user enumeration.
-     * @deny (get) User 'user456' tries to read the user document for 'user123' at `/users/user123`.
-     * @principle Restricts access to a user's own data tree and prevents discovery of other users.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
-
-      /**
-       * @description Secures student profiles, which are owned by the parent user.
-       * @path /users/{userId}/studentProfiles/{studentProfileId}
-       * @allow (create) User 'user123' creates their own profile at `/users/user123/studentProfiles/sp_abc`.
-       * @allow (list) User 'user123' lists all profiles within their own `/users/user123/studentProfiles` subcollection.
-       * @deny (update) User 'user456' tries to update a profile at `/users/user123/studentProfiles/sp_abc`.
-       * @deny (create) User 'user123' creates a profile where the document's internal `id` field does not match 'sp_abc'.
-       * @principle Enforces strict ownership and validates relational integrity between a document and its path.
-       */
-      match /studentProfiles/{studentProfileId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.id == studentProfileId;
-        allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-        allow delete: if isExistingOwner(userId);
-      }
-
-      /**
-       * @description Secures tutor profiles, which are owned by the parent user.
-       * @path /users/{userId}/tutorProfiles/{tutorProfileId}
-       * @allow (create) User 'user123' creates their own profile at `/users/user123/tutorProfiles/tp_xyz`.
-       * @allow (list) User 'user123' lists all profiles within their own `/users/user123/tutorProfiles` subcollection.
-       * @deny (update) User 'user456' tries to update a profile at `/users/user123/tutorProfiles/tp_xyz`.
-       * @deny (create) User 'user123' creates a profile where the document's internal `id` field does not match 'tp_xyz'.
-       * @principle Enforces strict ownership and validates relational integrity between a document and its path.
-       */
-      match /tutorProfiles/{tutorProfileId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.id == tutorProfileId;
-        allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-        allow delete: if isExistingOwner(userId);
-      }
+      allow read, write: if isOwner(userId);
     }
   }
 }
